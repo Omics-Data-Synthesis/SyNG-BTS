@@ -71,6 +71,18 @@ evaluation
 
 .. autofunction:: syng_bts.evaluation
 
+marker_marginal_summaries
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. autofunction:: syng_bts.marker_marginal_summaries
+
+source_ari
+~~~~~~~~~~
+
+.. autofunction:: syng_bts.source_ari
+
+See :ref:`numerical-fidelity` for a runnable comparison.
+
 Sample-Size Evaluation (SyntheSize)
 -----------------------------------
 

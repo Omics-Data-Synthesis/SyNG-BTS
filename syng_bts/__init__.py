@@ -40,7 +40,7 @@ try:
     __version__ = version("syng-bts")
 except PackageNotFoundError:
     # Package is not installed (running from source)
-    __version__ = "3.6.1"
+    __version__ = "3.7.0"
 
 __author__ = "Li-Xuan Qin, Yunhui Qi, Xinyi Wang, Yannick Dueren"
 __email__ = "qinl@mskcc.org"
@@ -63,6 +63,7 @@ from .evaluations import (
     evaluation,
     heatmap_eval,
 )
+from .fidelity import marker_marginal_summaries, source_ari
 
 # Import models (for advanced users who want to use models directly)
 from .helper_models import (
@@ -108,6 +109,8 @@ __all__ = [
     "heatmap_eval",
     "UMAP_eval",
     "evaluation",
+    "marker_marginal_summaries",
+    "source_ari",
     # Sample-size evaluation (SyntheSize)
     "evaluate_sample_sizes",
     "fit_sample_sizes",

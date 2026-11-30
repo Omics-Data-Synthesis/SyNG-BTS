@@ -19,9 +19,46 @@ SyNG-BTS provides multiple ways to evaluate generated data:
 
 **Standalone functions** for comparing real vs. generated data:
 
+- :func:`~syng_bts.marker_marginal_summaries` — marker means, variability and concordance
+- :func:`~syng_bts.source_ari` — agreement between Ward clusters and profile source
 - :func:`~syng_bts.heatmap_eval` — side-by-side heatmap comparison
 - :func:`~syng_bts.UMAP_eval` — 2D UMAP scatter plot comparison
 - :func:`~syng_bts.evaluation` — combined heatmap + UMAP pipeline
+
+.. _numerical-fidelity:
+
+Numerical Fidelity
+------------------
+
+Choose an empirical reference and pass it alongside the generated profiles.
+Both frames must contain only markers, with samples in rows. Column names
+align the markers. The two sources can have different numbers of rows.
+
+.. code-block:: python
+
+   from syng_bts import generate, marker_marginal_summaries, resolve_data, source_ari
+
+   real_data, _ = resolve_data("SKCMPositive_4")
+   result = generate(data=real_data, model="VAE1-10", new_size=32, epoch=2)
+
+   marginals = marker_marginal_summaries(real_data, result.generated_data, apply_log=True)
+   print(marginals["summary"]["medae_mean"])  # median absolute mean error across markers
+   print(marginals["per_marker"]["delta_sd"])  # generated minus empirical sample SD
+
+   clustering = source_ari(real_data, result.generated_data, apply_log=True)
+   print(clustering["source_ari"], clustering["n_clusters"])
+
+Here both inputs are on the count scale, and the functions evaluate
+log₂(1 + x). For nonnegative data already on the desired scale, pass
+``apply_log=False``. Each supplied profile counts once. For a size-matched
+comparison, select the generated rows before calling the functions.
+Ward clustering stores pairwise distances, so memory use grows quadratically
+with the pooled sample count.
+
+A source ARI of 1 indicates perfect separation by source. Zero is the
+chance-adjusted baseline, and a negative score indicates below-chance agreement.
+A near-zero or negative score alone cannot establish distributional equivalence.
+A one-cluster cut yields NaN.
 
 Result Object Plotting
 ----------------------

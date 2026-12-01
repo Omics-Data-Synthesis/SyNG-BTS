@@ -129,11 +129,14 @@ list_bundled_datasets
 TCGA Datasets
 -------------
 
-The TCGA loader downloads, caches, and exposes two packaged TCGA bundles:
-24 miRNA cohorts (raw + normalized + CVAE-synthesized) and 5 bulk
-RNA-seq cohorts (normalized + synthesized), selected via the
-``modality`` argument. See :doc:`tcga` for the narrative guide and
-:doc:`notebooks/tcga_quickstart` for a runnable example.
+The TCGA loader provides the paper's empirical and generated expression data
+for 24 miRNA and five RNA-seq cohorts. See :doc:`tcga` for dataset selection and
+stage 03/04 export, and :doc:`notebooks/tcga_quickstart` for a runnable example.
+
+materialize_tcga_inputs
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. autofunction:: syng_bts.materialize_tcga_inputs
 
 load_tcga_dataset
 ~~~~~~~~~~~~~~~~~

@@ -55,6 +55,27 @@ pip install syng-bts[dev]
 
 ## Quick Start
 
+### Load the paper's TCGA benchmark
+
+The benchmark release contains 87 processed empirical matrices and 279 generated
+matrices across 24 miRNA-seq and five RNA-seq cohorts. Each generated matrix has
+1,000 profiles. SyNG-BTS 3.8.0 downloads and verifies one HDF5 asset per cohort
+and modality. [TCGA reference](https://syng-bts.readthedocs.io/en/latest/tcga.html)
+
+```python
+from syng_bts import list_tcga_datasets, load_tcga_dataset, materialize_tcga_inputs
+
+list_tcga_datasets(short=True, modality="rnaseq")
+ds = load_tcga_dataset("COAD", modality="rnaseq")
+real, groups = ds.real("TC")
+generated, groups = ds.synth("TC", "CVAE1-50", "AE_head", AE_head_num=2)
+```
+
+To start the supplement at stage 05, run
+`materialize_tcga_inputs("/path/to/SyNG-BTS-TCGA-Supplement")` from the loader
+environment. This restores all 366 stage 03/04 CSVs under the checkout. Run the
+analysis using the supplement's locked environment. [Data release](https://github.com/Omics-Data-Synthesis/SyNG-BTS/releases/tag/data-tcga-benchmark-v1.0) · [Supplement workflow](https://github.com/Omics-Data-Synthesis/SyNG-BTS-TCGA-Supplement/blob/main/workflow/README.md)
+
 ### Generate Synthetic Data
 
 ```python

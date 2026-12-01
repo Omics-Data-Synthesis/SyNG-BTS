@@ -24,3 +24,9 @@ global-exclude .DS_Store
 global-exclude *.csvplot
 global-exclude *_generated.csv
 global-exclude *_loss.csv
+
+# Benchmark maintenance scripts and the runnable documentation example
+include scripts/build_tcga_release.py scripts/verify_tcga_release.py
+include docs/source/notebooks/tcga_quickstart.ipynb
+prune docs/build
+prune full_data

@@ -40,7 +40,7 @@ try:
     __version__ = version("syng-bts")
 except PackageNotFoundError:
     # Package is not installed (running from source)
-    __version__ = "3.7.0"
+    __version__ = "3.8.0"
 
 __author__ = "Li-Xuan Qin, Yunhui Qi, Xinyi Wang, Yannick Dueren"
 __email__ = "qinl@mskcc.org"
@@ -91,6 +91,7 @@ from .tcga import (
     clear_tcga_cache,
     list_tcga_datasets,
     load_tcga_dataset,
+    materialize_tcga_inputs,
     tcga_cache_dir,
 )
 
@@ -129,6 +130,7 @@ __all__ = [
     "PilotResult",
     # TCGA dataset loader
     "load_tcga_dataset",
+    "materialize_tcga_inputs",
     "list_tcga_datasets",
     "clear_tcga_cache",
     "tcga_cache_dir",

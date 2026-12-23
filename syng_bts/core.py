@@ -1211,6 +1211,7 @@ def pilot_study(
     name: str | None = None,
     groups: pd.Series | np.ndarray | None = None,
     n_draws: int = 5,
+    new_size: int | list[int] | None = None,
     model: str = "VAE1-10",
     apply_log: bool = True,
     batch_frac: float = 0.1,
@@ -1227,10 +1228,8 @@ def pilot_study(
 ) -> PilotResult:
     """Sweep over pilot sizes with replicated random draws.
 
-    For each pilot size, *n_draws* random sub-samples are drawn from
-    the original data.  A model is trained on each sub-sample and
-    synthetic data equal to *n_draws* times the sub-sample size is
-    generated.
+    For each pilot size, draw *n_draws* random sub-samples and train
+    a separate model on each to generate synthetic data.
 
     This replaces the legacy ``PilotExperiment`` function.
 
@@ -1239,7 +1238,7 @@ def pilot_study(
     data : DataFrame, str, or Path
         Input data.
     pilot_size : list[int]
-        List of pilot sizes to evaluate.
+        Sample sizes to draw per group for grouped data, or in total otherwise.
     name : str or None
         Short name for output filenames.
     groups : pd.Series, np.ndarray, or None
@@ -1248,6 +1247,11 @@ def pilot_study(
     n_draws : int
         Number of replicated random draws per pilot size (default: 5).
         Must be a positive integer.
+    new_size : int, list[int] or None
+        Samples to generate per run. By default, generate ``n_draws`` times
+        the current pilot size in total, even for grouped data. An integer
+        sets the total using the draw's group proportions. A list sets
+        explicit group counts in the same order as :func:`generate`.
     model : str
         Model specification (e.g. ``"VAE1-10"``).
     apply_log : bool
@@ -1326,7 +1330,7 @@ def pilot_study(
             effective_new_size = _compute_new_size(
                 rawlabels,
                 int(rawdata.shape[0]),
-                n_draws * n_pilot,
+                n_draws * n_pilot if new_size is None else new_size,
             )
 
             # Train (orchestrate: early-stop, blur-label, aug, dispatch)

@@ -106,11 +106,14 @@ Generation Parameters
      - Type
      - Description
    * - ``new_size``
-     - int or list[int]
-     - Generation size (default: 500).
+     - int, list[int] or None
+     - Samples generated per run. ``generate()`` and ``transfer()`` default to 500.
+       Only ``pilot_study()`` accepts ``None`` (the default), which generates
+       ``n_draws`` times the current pilot size in total.
 
        - ``int``: exact total sample count. For grouped data,
-         counts are split by the input group ratio and rounded.
+         counts follow the group proportions in the training data
+         (the current draw for ``pilot_study()``), rounded to integers.
        - ``list[int]``: explicit grouped counts
          ``[n_group_0, n_group_1]``.
 
@@ -118,7 +121,7 @@ Generation Parameters
        ``group_1`` is the other group.
    * - ``pilot_size``
      - list[int]
-     - Sample sizes to evaluate (only for ``pilot_study()``).
+     - Sample sizes to draw per group in ``pilot_study()``.
    * - ``n_draws``
      - int
      - Number of replicated random draws per pilot size (default: 5).
@@ -227,6 +230,7 @@ Model Architecture Parameters
        pilot_size=[50, 100],        # Pilot sizes (required)
        name=None,                   # Output name (auto-derived)
        n_draws=5,                   # Draws per pilot size
+       new_size=None,               # Set to 1000 for 1000 samples per run
        model="VAE1-10",             # Model specification
        batch_frac=0.1,              # Batch fraction
        learning_rate=0.0005,        # Learning rate

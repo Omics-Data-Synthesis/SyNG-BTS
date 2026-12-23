@@ -1121,8 +1121,34 @@ class TestPilotStudy:
             **kwargs,
         )
         assert len(result.runs) == expected_count
+        for (size, _), run in result.runs.items():
+            assert len(run.generated_data) == size * (n_draws or 5)
         if expected_keys is not None:
             assert set(result.runs.keys()) == expected_keys
+
+    @pytest.mark.parametrize(
+        "n_draws, new_size, expected",
+        [
+            (2, None, {"B": 8, "A": 8}),
+            (1, 20, {"B": 10, "A": 10}),
+            (2, 20, {"B": 10, "A": 10}),
+            (2, [3, 7], {"B": 3, "A": 7}),
+        ],
+    )
+    def test_grouped_pilot_new_size(self, sample_data, n_draws, new_size, expected):
+        result = pilot_study(
+            data=sample_data,
+            groups=pd.Series(["B"] * 12 + ["A"] * 8),
+            pilot_size=[8],
+            n_draws=n_draws,
+            new_size=new_size,
+            model="CVAE1-10",
+            epoch=FAST_EPOCHS,
+            batch_frac=BATCH_FRAC,
+        )
+        assert len(result.runs) == n_draws
+        for run in result.runs.values():
+            assert run.generated_groups.value_counts().to_dict() == expected
 
     def test_pilot_new_size_uses_pilot_labels(self, sample_data, monkeypatch):
         """pilot_study computes grouped new_size from pilot-draw labels."""

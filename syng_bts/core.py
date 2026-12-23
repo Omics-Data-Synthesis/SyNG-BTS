@@ -218,24 +218,20 @@ def _prepare_data(
     )
 
 
-def _parse_model_spec(model: str) -> tuple[str, int, int]:
-    """Parse a model string like ``'VAE1-10'`` into components.
+def _parse_model_spec(model: str) -> tuple[str, float, float]:
+    """Return the model name, reconstruction weight and KL weight."""
+    if model.isalpha() or model in ("maf-split", "maf-split-glow"):
+        return model, 1, 1
 
-    The model string format is ``<NAME><recon_weight>-<kl_weight>``
-    where ``recon_weight`` and ``kl_weight`` specify the ratio of
-    reconstruction loss to KL divergence (e.g. ``'VAE1-10'`` means
-    ``recon_weight=1, kl_weight=10``, i.e. a 1:10 ratio).
-
-    Returns
-    -------
-    tuple[str, int, int]
-        ``(modelname, reconstruction_term_weight, kl_weight)``
-        — e.g. ``("VAE", 1, 10)``.
-    """
-    parts = re.split(r"([A-Z]+)(\d)([-+])(\d+)", model)
-    if len(parts) > 1:
-        return parts[1], int(parts[2]), int(parts[4])
-    return model, 1, 1
+    weight = r"\d+(?:\.\d+)?"
+    match = re.fullmatch(rf"([A-Z]+)({weight})[-+]({weight})", model)
+    if not match:
+        raise ValueError(
+            f"Invalid model specification {model!r}. Expected a model name "
+            "or non-negative weights as in 'VAE1-0.5'."
+        )
+    name, recon, kl = match.groups()
+    return name, float(recon), float(kl)
 
 
 def _build_loss_df(log_dict: dict, modelname: str) -> pd.DataFrame:
@@ -297,8 +293,8 @@ def orchestrate_training(
     rawlabels: torch.Tensor,
     oriblurlabels: torch.Tensor,
     modelname: str,
-    kl_weight: int = 1,
-    reconstruction_term_weight: int = 1,
+    kl_weight: float = 1,
+    reconstruction_term_weight: float = 1,
     batch_frac: float = 0.1,
     random_seed: int = 123,
     epoch: int | None = None,
@@ -338,9 +334,9 @@ def orchestrate_training(
         Blurred-label tensor for two-group training.
     modelname : str
         Short model name (``"AE"``, ``"VAE"``, ``"GAN"``, etc.).
-    kl_weight : int
+    kl_weight : float
         KL divergence weight (VAE/CVAE only).
-    reconstruction_term_weight : int
+    reconstruction_term_weight : float
         Reconstruction loss weight (VAE/CVAE only).
     batch_frac : float
         Batch size as a fraction of sample count.
@@ -701,8 +697,8 @@ def _assemble_result(
     n_samples: int,
     num_epochs: int,
     random_seed: int,
-    kl_weight: int,
-    reconstruction_term_weight: int,
+    kl_weight: float,
+    reconstruction_term_weight: float,
     early_stop: bool,
     early_stop_num: int,
     apply_log: bool,
@@ -740,9 +736,9 @@ def _assemble_result(
         Maximum epoch count configured.
     random_seed : int
         Random seed used.
-    kl_weight : int
+    kl_weight : float
         KL weight used.
-    reconstruction_term_weight : int
+    reconstruction_term_weight : float
         Reconstruction loss weight used.
     early_stop : bool
         Whether early stopping was enabled.
@@ -1064,8 +1060,8 @@ def generate(
                 :func:`create_labels` (first encountered group value) and
                 ``group_1`` is the other group.
     model : str
-        Model specification, e.g. ``"VAE1-10"`` (parsed into model type
-        and kl_weight).
+        Model specification, e.g. ``"VAE1-0.5"`` sets the reconstruction
+        weight to 1 and the KL weight to 0.5.
     apply_log : bool
         Apply ``log2(x + 1)`` preprocessing.
     batch_frac : float

@@ -119,10 +119,20 @@ class TestParseModelSpec:
             ("maf", ("maf", 1, 1)),
             ("VAE2-5", ("VAE", 2, 5)),
             ("CVAE3-10", ("CVAE", 3, 10)),
+            ("VAE1-0.5", ("VAE", 1, 0.5)),
+            ("CVAE0.5-2.5", ("CVAE", 0.5, 2.5)),
+            ("VAE10-1", ("VAE", 10, 1)),
+            ("VAE1+10", ("VAE", 1, 10)),
+            ("maf-split-glow", ("maf-split-glow", 1, 1)),
         ],
     )
     def test_parse_model_spec(self, spec, expected):
         assert _parse_model_spec(spec) == expected
+
+    @pytest.mark.parametrize("spec", ["VAE1-1e-3", "CVAE1-0.5x", "VAE1-", "VAE1--2"])
+    def test_invalid_weights(self, spec):
+        with pytest.raises(ValueError, match="Invalid model specification"):
+            _parse_model_spec(spec)
 
 
 # =========================================================================
@@ -715,7 +725,7 @@ class TestGenerate:
 
     @pytest.mark.parametrize(
         "model, expected_recon, expected_kl",
-        [("VAE1-10", 1, 10), ("VAE2-5", 2, 5)],
+        [("VAE1-10", 1, 10), ("VAE2-5", 2, 5), ("VAE1-0.5", 1, 0.5)],
     )
     def test_metadata_recon_and_kl_weights(
         self, sample_data, model, expected_recon, expected_kl

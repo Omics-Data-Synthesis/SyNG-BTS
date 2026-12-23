@@ -90,7 +90,11 @@ Training Parameters
        disables early stopping (requires *epoch* to be set).
    * - ``apply_log``
      - bool
-     - Apply ``log2(x + 1)`` preprocessing to data (default: ``True``).
+     - Apply ``log2(x + 1)`` before training (default: ``True``).
+       Set ``apply_log=False`` for expression data already on the desired
+       scale. This skips both the log transform and its inverse. AE, VAE,
+       CVAE and GAN-family models have nonnegative outputs and cannot
+       reproduce negative values, such as those in z-scored expression data.
    * - ``random_seed``
      - int
      - Random seed for reproducibility (default: 123).

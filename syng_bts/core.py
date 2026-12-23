@@ -10,6 +10,7 @@ Public API
 from __future__ import annotations
 
 import re
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -161,8 +162,6 @@ def _prepare_data(
             raise ValueError("Input contains negative values; cannot apply log2.")
         # Treat non-integer values as suspicious (non-fatal).
         if not (arr.shape[0] == 0 or np.allclose(arr, np.round(arr))):
-            import warnings
-
             warnings.warn(
                 "apply_log=True but input contains non-integer values — the data may already "
                 "be log-transformed. To avoid double-logging, pass apply_log=False.",
@@ -216,6 +215,20 @@ def _prepare_data(
         group_mapping=group_mapping,
         apply_log=apply_log,
     )
+
+
+def _warn_on_negative_input(modelname: str, *datasets: PreparedData) -> None:
+    """Warn once per call when the output ReLU cannot represent the input range."""
+    if modelname not in ("AE", "VAE", "CVAE", "GAN", "WGAN", "WGANGP"):
+        return
+    if any(not data.apply_log and (data.oridata < 0).any() for data in datasets):
+        warnings.warn(
+            f"Input contains negative values with apply_log=False. {modelname} "
+            "uses a ReLU output layer and cannot reproduce negative values. "
+            "Use expression data on a nonnegative scale.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def _parse_model_spec(model: str) -> tuple[str, float, float]:
@@ -633,8 +646,6 @@ def _compute_new_size(
         new_n1 = new_size - new_n0
 
         if n0 != n1:
-            import warnings
-
             warnings.warn(
                 "Grouped generation with integer new_size preserves the original "
                 "class ratio and may remain imbalanced. "
@@ -1063,7 +1074,8 @@ def generate(
         Model specification, e.g. ``"VAE1-0.5"`` sets the reconstruction
         weight to 1 and the KL weight to 0.5.
     apply_log : bool
-        Apply ``log2(x + 1)`` preprocessing.
+        Set to ``False`` to skip ``log2(x + 1)`` and its inverse. AE, VAE,
+        CVAE and GAN-family models still produce only nonnegative outputs.
     batch_frac : float
         Batch size as a fraction of sample count.
     learning_rate : float
@@ -1132,6 +1144,7 @@ def generate(
 
     # --- 2. Parse model spec ---------------------------------------------
     modelname, recon_weight, kl_weight = _parse_model_spec(model)
+    _warn_on_negative_input(modelname, prep)
 
     # --- 3. Compute new_size (group-balanced if needed) ------------------
     effective_new_size = _compute_new_size(prep.orilabels, prep.n_samples, new_size)
@@ -1255,7 +1268,7 @@ def pilot_study(
     model : str
         Model specification (e.g. ``"VAE1-10"``).
     apply_log : bool
-        Apply ``log2(x + 1)`` preprocessing.
+        Apply ``log2(x + 1)`` preprocessing. See :func:`generate` for input range.
     batch_frac : float
         Batch size as a fraction of sample count.
     learning_rate : float
@@ -1297,6 +1310,7 @@ def pilot_study(
 
     # --- 2. Parse model spec ---------------------------------------------
     modelname, recon_weight, kl_weight = _parse_model_spec(model)
+    _warn_on_negative_input(modelname, prep)
 
     # --- 3. Pilot loop ---------------------------------------------------
     runs: dict[tuple[int, int], SyngResult] = {}
@@ -1489,7 +1503,7 @@ def transfer(
     model : str
         Model specification.
     apply_log : bool
-        Apply log2 preprocessing.
+        Apply ``log2(x + 1)`` to both datasets. See :func:`generate` for input range.
     batch_frac : float
         Batch fraction.
     learning_rate : float
@@ -1540,6 +1554,7 @@ def transfer(
 
     # --- 2. Parse model spec ---------------------------------------------
     modelname, recon_weight, kl_weight = _parse_model_spec(model)
+    _warn_on_negative_input(modelname, source_prep, target_prep)
 
     # --- 3. Pre-train on source ------------------------------------------
     source_trained, _source_ctx = orchestrate_training(

@@ -223,6 +223,37 @@ class TestLog2SanityChecks:
         with pytest.raises(ValueError, match="negative values"):
             generate(df_with_negatives, apply_log=True, epoch=1, verbose="silent")
 
+    @pytest.mark.parametrize(
+        "model", ["AE", "VAE1-10", "CVAE1-10", "GAN", "WGAN", "WGANGP"]
+    )
+    def test_negative_input_warns_for_relu_outputs(self, sample_data, model):
+        with pytest.warns(UserWarning, match="cannot reproduce negative values"):
+            generate(sample_data - 5, model=model, apply_log=False, epoch=1, new_size=5)
+
+    def test_negative_input_no_relu_warning_for_flow(self, sample_data):
+        with warnings.catch_warnings():
+            warnings.filterwarnings("error", ".*negative values", UserWarning)
+            generate(sample_data - 5, model="maf", apply_log=False, epoch=1, new_size=5)
+
+    def test_negative_input_warns_once_across_pilot_draws(self, sample_data):
+        with pytest.warns(UserWarning, match="negative values") as caught:
+            pilot_study(
+                sample_data - 5, [10], n_draws=2, apply_log=False, epoch=1, model="AE"
+            )
+        assert len(caught) == 1
+
+    @pytest.mark.parametrize("source_shift, target_shift", [(5, 0), (0, 5), (5, 5)])
+    def test_transfer_checks_both_inputs(self, sample_data, source_shift, target_shift):
+        with pytest.warns(UserWarning, match="negative values") as caught:
+            transfer(
+                sample_data - source_shift,
+                sample_data - target_shift,
+                apply_log=False,
+                epoch=1,
+                new_size=5,
+            )
+        assert len(caught) == 1
+
     def test_non_integer_values_with_apply_log_warns(self):
         """Non-integer values should warn when apply_log=True."""
         import pandas as pd
